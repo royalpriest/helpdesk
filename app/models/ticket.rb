@@ -117,21 +117,21 @@ class Ticket < ApplicationRecord
   end
 
   # Records a note only agents can see. It isn't emailed and doesn't change the status.
-  def add_internal_note!(user:, body:)
+  def add_internal_note!(user:, body:, attachments: [])
     transaction do
       touch
-      messages.create!(user: user, body: body, internal: true)
+      messages.create!(user: user, body: body, internal: true, attachments: attachments)
     end
   end
 
   # Records an agent's reply and emails it to the customer.
-  def add_agent_reply!(user:, body:)
+  def add_agent_reply!(user:, body:, attachments: [])
     message = transaction do
       self.status = "pending" if open?
       self.waiting_since = nil
       save!
       touch
-      messages.create!(user: user, body: body)
+      messages.create!(user: user, body: body, attachments: attachments)
     end
     TicketMailer.reply(message).deliver_later
     message

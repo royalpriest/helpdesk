@@ -9,6 +9,10 @@ class TicketMailer < ApplicationMailer
     # Asks Outlook and Exchange not to send out-of-office replies to this email.
     headers["X-Auto-Response-Suppress"] = "All"
 
+    message.attachments.each do |attachment|
+      attachments[attachment.filename.to_s] = attachment.download
+    end
+
     mail to: @ticket.customer.email_address,
          from: @ticket.inbox.from_address,
          reply_to: @ticket.inbox.email_address,

@@ -300,6 +300,11 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .canned-picker { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0 8px; border-radius: 8px; color: var(--ink-2); font-weight: 400; }
 .canned-picker:hover { background: var(--quiet-bg); }
 .canned-picker select { width: auto; border: 0; background-color: transparent; padding: 6px 24px 6px 0; background-position: right 4px center; box-shadow: none; }
+.attach-picker { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0 8px; border-radius: 8px; color: var(--ink-2); font-weight: 400; min-height: 44px; cursor: pointer; }
+.attach-picker:hover { background: var(--quiet-bg); }
+.attach-picker:focus-within { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+.attach-picker input[type=file] { width: auto; max-width: 220px; border: 0; padding: 0; background: transparent; box-shadow: none; font-size: 13px; color: var(--muted); }
+.attach-picker input[type=file]::file-selector-button { border: 0; background: transparent; color: var(--ink-2); font: inherit; padding: 0; margin-right: 6px; cursor: pointer; }
 .composer.is-note { border-color: var(--note-line); }
 .composer.is-note, .composer.is-note textarea { background: var(--note-bg); }
 .composer.is-note .composer-tabs button[aria-selected=true] { color: var(--note-fg); border-bottom-color: #C08A00; }
