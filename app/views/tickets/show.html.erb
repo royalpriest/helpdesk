@@ -68,6 +68,11 @@
               <kbd>/</kbd>
             </label>
           <% end %>
+          <label class="attach-picker">
+            <%= icon :clip, size: 15 %>
+            <span class="visually-hidden">Attach files</span>
+            <%= f.file_field :attachments, multiple: true %>
+          </label>
         </div>
         <div class="composer-send">
           <%= f.button "Send and close", name: "close", value: "1", class: "btn btn-secondary", data: { composer_target: "reply" } %>

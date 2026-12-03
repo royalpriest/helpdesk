@@ -12,6 +12,16 @@ class TicketMailerTest < ActionMailer::TestCase
     assert_equal "All", email["X-Auto-Response-Suppress"].value
   end
 
+  test "reply carries the agent's attachments" do
+    message = messages(:invoice_reply)
+    message.attachments.attach(io: file_fixture("receipt.txt").open, filename: "receipt.txt", content_type: "text/plain")
+    email = TicketMailer.reply(message)
+
+    assert_equal [ "receipt.txt" ], email.attachments.map(&:filename)
+    assert_equal "Receipt for order 1042\n", email.attachments.first.decoded
+    assert_match "portal/tickets/casey-invoice-token", email.text_part.body.to_s
+  end
+
   test "rating request links to both ratings in the portal" do
     email = TicketMailer.rating_request(tickets(:closed))
 

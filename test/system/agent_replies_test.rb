@@ -17,6 +17,18 @@ class AgentRepliesTest < ApplicationSystemTestCase
     assert_equal "pending", tickets(:login).reload.status
   end
 
+  test "an agent attaches a file to a reply" do
+    sign_in_as users(:one)
+
+    click_on "Can't log in"
+    fill_in "Reply", with: "Receipt attached."
+    attach_file "Attach files", file_fixture("receipt.txt")
+    click_on "Send reply"
+
+    assert_text "Reply sent."
+    assert_selector ".message.agent .attachments", text: "receipt.txt"
+  end
+
   test "an agent adds an internal note" do
     sign_in_as users(:one)
 

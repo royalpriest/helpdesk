@@ -47,6 +47,28 @@ class TicketsControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:one), tickets(:login).messages.last.user
   end
 
+  test "sends a reply with attachments" do
+    ticket = tickets(:login)
+    file = fixture_file_upload("receipt.txt", "text/plain")
+
+    perform_enqueued_jobs only: ActionMailer::MailDeliveryJob do
+      post ticket_messages_path(ticket), params: { message: { body: "Here's your receipt.", attachments: [ "", file ] } }
+    end
+    assert_redirected_to ticket_path(ticket)
+    assert_equal [ "receipt.txt" ], ticket.messages.last.attachments.map { |a| a.filename.to_s }
+    assert_equal [ "receipt.txt" ], ActionMailer::Base.deliveries.last.attachments.map(&:filename)
+  end
+
+  test "adds an internal note with an attachment" do
+    ticket = tickets(:login)
+    assert_no_enqueued_emails do
+      post ticket_messages_path(ticket), params: { message: { body: "Log from the customer", attachments: [ fixture_file_upload("receipt.txt", "text/plain") ] }, note: "1" }
+    end
+    note = ticket.messages.last
+    assert note.internal?
+    assert note.attachments.attached?
+  end
+
   test "send and close replies, closes the ticket and asks for a rating" do
     ticket = tickets(:login)
     assert_enqueued_email_with TicketMailer, :rating_request, args: [ ticket ] do
