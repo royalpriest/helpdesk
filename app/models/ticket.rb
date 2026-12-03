@@ -105,15 +105,19 @@ class Ticket < ApplicationRecord
     subject.to_s[/\[#(\d+)\]/, 1]&.to_i
   end
 
-  # Records a customer's message and reopens the ticket if it was closed.
+  # Records a customer's message, reopens the ticket if it was closed and
+  # lets the agents know.
   def add_customer_message!(body:, email_message_id: nil, attachments: [])
-    transaction do
-      messages.create!(body: body, email_message_id: email_message_id, attachments: attachments)
+    new_ticket = !messages.exists?
+    message = transaction do
       self.status = "open"
       self.waiting_since ||= Time.current
       save!
       touch
+      messages.create!(body: body, email_message_id: email_message_id, attachments: attachments)
     end
+    notify_agents(message, new_ticket: new_ticket)
+    message
   end
 
   # Records a note only agents can see. It isn't emailed and doesn't change the status.
@@ -138,6 +142,19 @@ class Ticket < ApplicationRecord
   end
 
   private
+    # A reply on an assigned ticket goes to the assignee. A new ticket, or a reply
+    # on an unassigned one, goes to every active agent.
+    def notify_agents(message, new_ticket:)
+      if !new_ticket && assignee&.active?
+        AgentMailer.customer_replied(message, assignee).deliver_later
+      else
+        User.active.find_each do |agent|
+          mail = new_ticket ? AgentMailer.new_ticket(self, agent) : AgentMailer.customer_replied(message, agent)
+          mail.deliver_later
+        end
+      end
+    end
+
     def track_pending_since
       self.pending_since = pending? ? Time.current : nil
       self.waiting_since = nil unless open?

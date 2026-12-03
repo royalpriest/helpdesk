@@ -1,0 +1,5 @@
+<p><%= @ticket.customer.display_name %> opened a new ticket in <%= @ticket.inbox.name %>:</p>
+<p><%= link_to "#{@ticket.reference} #{@ticket.subject}", ticket_url(@ticket) %></p>
+<% if @message %>
+  <blockquote><%= simple_format(@message.body.truncate(500)) %></blockquote>
+<% end %>
