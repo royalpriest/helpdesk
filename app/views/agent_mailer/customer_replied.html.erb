@@ -1,0 +1,2 @@
+<p><%= @ticket.customer.display_name %> replied on <%= link_to "#{@ticket.reference} #{@ticket.subject}", ticket_url(@ticket) %>:</p>
+<blockquote><%= simple_format(@message.body.truncate(500)) %></blockquote>

@@ -1,0 +1,4 @@
+<%= @ticket.customer.display_name %> replied on <%= @ticket.reference %> <%= @ticket.subject %>:
+<%= ticket_url(@ticket) %>
+
+<%= @message.body.truncate(500) %>

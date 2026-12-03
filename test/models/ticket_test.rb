@@ -23,6 +23,40 @@ class TicketTest < ActiveSupport::TestCase
     assert_equal "Actually, one more thing", ticket.messages.last.body
   end
 
+  test "a customer reply on an assigned ticket emails only the assignee" do
+    ticket = tickets(:invoice)
+    assert_enqueued_emails 1 do
+      message = ticket.add_customer_message!(body: "Any news on the invoice?")
+      assert_enqueued_email_with AgentMailer, :customer_replied, args: [ message, users(:one) ]
+    end
+  end
+
+  test "a customer reply on an unassigned ticket emails every active agent" do
+    ticket = tickets(:login)
+    assert_enqueued_emails 2 do
+      message = ticket.add_customer_message!(body: "Still locked out")
+      assert_enqueued_email_with AgentMailer, :customer_replied, args: [ message, users(:one) ]
+      assert_enqueued_email_with AgentMailer, :customer_replied, args: [ message, users(:two) ]
+    end
+  end
+
+  test "a reply on a ticket assigned to a deactivated agent goes to every active agent" do
+    ticket = tickets(:invoice)
+    ticket.update!(assignee: users(:former))
+    assert_enqueued_emails 2 do
+      ticket.add_customer_message!(body: "Hello?")
+    end
+  end
+
+  test "a new ticket emails every active agent" do
+    ticket = customers(:jordan).tickets.create!(subject: "Refund please", inbox: inboxes(:support))
+    assert_enqueued_emails 2 do
+      ticket.add_customer_message!(body: "I was charged twice.")
+    end
+    assert_enqueued_email_with AgentMailer, :new_ticket, args: [ ticket, users(:one) ]
+    assert_enqueued_email_with AgentMailer, :new_ticket, args: [ ticket, users(:two) ]
+  end
+
   test "an agent reply marks the ticket pending and emails the customer" do
     ticket = tickets(:login)
 

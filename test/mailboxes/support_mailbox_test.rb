@@ -1,6 +1,8 @@
 require "test_helper"
 
 class SupportMailboxTest < ActionMailbox::TestCase
+  include ActionMailer::TestHelper
+
   test "a new email opens a ticket for a new customer" do
     assert_difference [ "Ticket.count", "Customer.count" ], 1 do
       receive_inbound_email_from_mail \
@@ -13,6 +15,15 @@ class SupportMailboxTest < ActionMailbox::TestCase
     assert_equal "riley@example.com", ticket.customer.email_address
     assert_equal "Riley", ticket.customer.name
     assert_equal "It hasn't arrived yet.", ticket.messages.first.body
+  end
+
+  test "a new email tells every active agent about the ticket" do
+    assert_enqueued_emails 2 do
+      receive_inbound_email_from_mail \
+        to: "support@example.com", from: "riley@example.com",
+        subject: "Where is my order?", body: "It hasn't arrived yet."
+    end
+    assert_enqueued_email_with AgentMailer, :new_ticket, args: [ Ticket.last, users(:one) ]
   end
 
   test "a reply with the ticket tag in the subject joins the existing ticket" do

@@ -1,0 +1,8 @@
+<%= @ticket.customer.display_name %> opened a new ticket in <%= @ticket.inbox.name %>:
+
+<%= @ticket.reference %> <%= @ticket.subject %>
+<%= ticket_url(@ticket) %>
+<% if @message %>
+
+<%= @message.body.truncate(500) %>
+<% end %>
