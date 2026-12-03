@@ -22,6 +22,34 @@ class TicketsControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(tickets(:login))}", count: 0
   end
 
+  test "shows 50 tickets per page with previous and next links" do
+    55.times do |i|
+      Ticket.create!(customer: customers(:jordan), inbox: inboxes(:support), subject: "Bulk #{i}", status: "open",
+        waiting_since: (i + 10).minutes.ago)
+    end
+    total = Ticket.for_filter("open", users(:one)).count
+
+    get tickets_path(filter: "open", q: "Bulk")
+    assert_select ".ticket-list li", 50
+    assert_select "a[rel=next][href=?]", tickets_path(filter: "open", q: "Bulk", page: 2)
+    assert_select "a[rel=prev]", count: 0
+
+    get tickets_path(filter: "open", q: "Bulk", page: 2)
+    assert_select ".ticket-list li", 5
+    assert_select "a[rel=prev][href=?]", tickets_path(filter: "open", q: "Bulk")
+    assert_select "a[rel=next]", count: 0
+    assert_select ".ticket-item[href*='page=2']", 5
+
+    get tickets_path(filter: "open", page: 2)
+    assert_select ".ticket-list li", total - 50
+  end
+
+  test "ignores a bad page number" do
+    get tickets_path(page: "-3")
+    assert_response :success
+    assert_select "##{dom_id(tickets(:login))}"
+  end
+
   test "shows a ticket with its conversation" do
     get ticket_path(tickets(:invoice))
     assert_response :success
