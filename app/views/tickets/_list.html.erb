@@ -52,6 +52,21 @@
         </li>
       <% end %>
     </ul>
+    <% if @previous_page || @next_page %>
+      <nav class="pagination" aria-label="Ticket pages">
+        <% if @previous_page %>
+          <%= link_to "Previous", tickets_path(@list_params.merge(page: (@previous_page if @previous_page > 1))), class: "btn btn-secondary", rel: "prev" %>
+        <% else %>
+          <span></span>
+        <% end %>
+        <span class="muted">Page <%= @page %></span>
+        <% if @next_page %>
+          <%= link_to "Next", tickets_path(@list_params.merge(page: @next_page)), class: "btn btn-secondary", rel: "next" %>
+        <% else %>
+          <span></span>
+        <% end %>
+      </nav>
+    <% end %>
   <% else %>
     <div class="empty-state">
       <%= icon :inbox, size: 28 %>

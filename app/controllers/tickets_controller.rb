@@ -1,5 +1,6 @@
 class TicketsController < ApplicationController
   FILTERS = %w[mine unassigned open all].freeze
+  PER_PAGE = 50
 
   before_action :set_ticket, only: %i[show update]
 
@@ -36,17 +37,23 @@ class TicketsController < ApplicationController
       @tag = params[:tag].to_s.strip.downcase.presence
       @inboxes = Inbox.alphabetical.to_a
       @inbox = @inboxes.find { |inbox| inbox.id.to_s == params[:inbox] }
-      @list_params = { filter: @filter, q: @query.presence, tag: @tag, inbox: @inbox&.id }.compact
+      @page = [ params[:page].to_i, 1 ].max
+      @list_params = { filter: @filter, q: @query.presence, tag: @tag, inbox: @inbox&.id, page: (@page if @page > 1) }.compact
       tickets = Ticket.for_filter(@filter, Current.user).tagged(@tag).search(@query)
       tickets = tickets.where(inbox: @inbox) if @inbox
-      tickets = @filter == "all" ? tickets.recent_first : tickets.longest_waiting_first
-      @tickets = tickets.includes(:customer, :assignee, :inbox, :tags, :latest_message)
+      tickets = (@filter == "all" ? tickets.recent_first : tickets.longest_waiting_first).order(:id)
+      # Fetch one extra row to know whether there is a next page without a count query.
+      page_of_tickets = tickets.includes(:customer, :assignee, :inbox, :tags, :latest_message)
+        .limit(PER_PAGE + 1).offset((@page - 1) * PER_PAGE).to_a
+      @next_page = @page + 1 if page_of_tickets.size > PER_PAGE
+      @previous_page = @page - 1 if @page > 1
+      @tickets = page_of_tickets.first(PER_PAGE)
       @tags = Tag.in_use.alphabetical
     end
 
     # Keeps the list pane's filter and search when coming back to the ticket.
     def list_params
-      params.permit(:filter, :q, :tag, :inbox).to_h
+      params.permit(:filter, :q, :tag, :inbox, :page).to_h
     end
 
     def set_ticket
